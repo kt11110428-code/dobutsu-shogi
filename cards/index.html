@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#23392d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="盤あそび">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+#app{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+a.brand{color:inherit;text-decoration:none;display:flex;align-items:center;gap:8px}
+a.brand .hm{font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+</style>
+<title>カードバトル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{
+  color-scheme: dark;
+  --forest:#1f3328; --forest2:#2f4a3a; --mat:#2a5a3f; --cream:#fff6e3; --muted:#b9c9b6;
+  --hi:#ffe36e; --ink:#3a2a1c; --sub:#7a5a3a; --go:#3f9a5b; --red:#e0463c;
+  --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  --bw:min(13vw,8.6dvh);   /* ベンチ・手札のカードの幅 */
+  --aw:min(21vw,13.5dvh);  /* バトル場のカードの幅 */
+}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{touch-action:manipulation}
+body{margin:0;background:var(--forest);color:var(--cream);font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column;padding-inline:12px}
+.bar{display:flex;align-items:center;gap:8px;padding-block:6px;border-bottom:1px solid rgba(255,255,255,.08);flex:none}
+.brand{font-weight:900;font-size:15px;letter-spacing:.04em;margin-right:auto;white-space:nowrap}
+.tools{display:flex;gap:6px}
+.tools button{border:1px solid rgba(255,255,255,.18);background:var(--forest2);color:var(--cream);font-weight:700;font-size:13px;padding:8px 11px;border-radius:10px;white-space:nowrap}
+
+/* board */
+.board{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;padding-block:4px;background:radial-gradient(ellipse at center,#2f6a49 0%,var(--mat) 60%,#21452f 100%);border-radius:14px;margin-block:4px;padding-inline:8px;overflow:hidden}
+.side{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;justify-content:center}
+.info{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:700}
+.info span{background:rgba(0,0,0,.28);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.info b{color:var(--hi);font-variant-numeric:tabular-nums}
+.info .who{background:rgba(255,246,227,.16);color:var(--cream)}
+.info .who.on{background:var(--hi);color:var(--ink)}
+.row{display:flex;gap:6px;justify-content:center;align-items:flex-end;min-height:0}
+.bench{min-height:calc(var(--bw) * 1.4)}
+.slot{position:relative;border-radius:10px}
+.slot.empty{width:var(--bw);height:calc(var(--bw)*1.4);border:2px dashed rgba(255,255,255,.18)}
+.slot.act.empty{width:var(--aw);height:calc(var(--aw)*1.4)}
+.slot.target{outline:4px solid var(--hi);outline-offset:2px;animation:glow .8s ease-in-out infinite alternate;cursor:pointer}
+@keyframes glow{from{outline-color:rgba(255,227,110,.5)}to{outline-color:var(--hi)}}
+.msg{flex:none;text-align:center;font-weight:900;font-size:14px;color:var(--hi);min-height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* card */
+.card{--w:var(--bw);width:var(--w);height:calc(var(--w)*1.4);border-radius:calc(var(--w)*.08);background:#fbf5e6;color:var(--ink);position:relative;overflow:hidden;
+  box-shadow:0 3px 8px rgba(0,0,0,.4);border:calc(var(--w)*.04) solid var(--tc,#c9b98f);display:flex;flex-direction:column;flex:none;font-size:calc(var(--w)*.1);line-height:1.15}
+.card.big{--w:var(--aw)}
+.card .top{display:flex;align-items:center;gap:2%;padding:3% 5% 0;font-weight:900}
+.card .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.05em}
+.card .hp{font-size:.85em;white-space:nowrap}
+.card .hp b{font-size:1.25em}
+.card .art{flex:1;min-height:0;margin:3% 6%;border-radius:6%;background:linear-gradient(160deg,var(--tc2,#eee),var(--tc,#ccc));display:grid;place-items:center;position:relative;overflow:hidden}
+.card .art .em{width:46%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;font-weight:900;color:var(--tc,#555);font-size:2.1em;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.card .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .atk{padding:0 6% 4%;font-size:.78em;font-weight:700;display:flex;flex-direction:column;gap:2px}
+.card .atk div{display:flex;justify-content:space-between;gap:3px;white-space:nowrap;overflow:hidden}
+.card .atk span{overflow:hidden;text-overflow:ellipsis}
+.card .kind{font-size:.72em;font-weight:700;color:var(--sub);padding:0 6%}
+.card .txt{font-size:.72em;padding:2% 6% 5%;font-weight:700;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.card.full img.full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card.back{background:repeating-linear-gradient(45deg,#2d5fa8 0 6px,#2a559a 6px 12px);border-color:#f3e2b4}
+.card.back::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;color:#f3e2b4;font-size:2.4em}
+.card.sel{outline:4px solid var(--hi);outline-offset:2px;transform:translateY(-8%)}
+.card.disabled{filter:grayscale(.2) brightness(.92)}
+.dmg{position:absolute;right:4%;top:22%;background:var(--red);color:#fff;font-weight:900;border-radius:999px;padding:1px 7px;font-size:1.05em;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.badges{position:absolute;left:4%;top:22%;display:flex;flex-direction:column;gap:2px}
+.badges i{font-style:normal;background:#7b4fb0;color:#fff;font-weight:900;border-radius:6px;padding:0 4px;font-size:.8em}
+.ens{position:absolute;left:4%;bottom:3%;display:flex;flex-wrap:wrap;gap:2px;max-width:92%}
+.tool{position:absolute;right:4%;bottom:3%;background:#f5c542;color:var(--ink);font-weight:900;border-radius:6px;padding:0 4px;font-size:.75em}
+.en{width:1.35em;height:1.35em;border-radius:50%;display:inline-grid;place-items:center;font-size:.8em;font-weight:900;color:#fff;background:var(--ec,#aaa);border:1px solid rgba(0,0,0,.25);flex:none}
+.en.any{background:conic-gradient(#e0563a,#e8c21c,#5fae4a,#3a8bd5,#9b5fc0,#e0563a)}
+
+/* hand & actions */
+.hand{flex:none;display:flex;gap:6px;overflow-x:auto;overflow-y:visible;padding:10px 4px 4px;min-height:calc(var(--bw)*1.4 + 16px)}
+.hand .card{cursor:pointer}
+.actions{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding-block:4px 8px}
+.actions button{border:0;border-radius:12px;padding:9px 12px;font-weight:900;font-size:14px;background:var(--forest2);color:var(--cream);display:flex;align-items:center;gap:6px;min-height:42px}
+.actions button.go{background:var(--go)}
+.actions button.atkb{background:#a8452f}
+.actions button:disabled{opacity:.38}
+.actions .note{font-weight:700;font-size:13px;color:var(--muted);align-self:center;max-width:100%;text-align:center}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(8,16,12,.72);z-index:50;display:grid;place-items:center;padding:14px}
+.sheet{background:var(--cream);color:var(--ink);border-radius:18px;width:min(620px,100%);max-height:calc(100% - 28px);overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.sheet h2{margin:0;font-size:21px;font-weight:900}
+.sheet h3{margin:6px 0 0;font-size:15px;font-weight:900;color:var(--sub)}
+.sheet p{margin:0;font-size:14px;line-height:1.6;font-weight:700}
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.choices button{border:2px solid transparent;background:#f0e3c4;color:var(--ink);font-weight:900;font-size:15px;padding:10px 12px;border-radius:12px;flex:1 1 auto;min-width:90px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.choices button[aria-pressed="true"]{background:var(--go);color:#fff}
+.choices button small{font-size:11px;font-weight:700;opacity:.8}
+.btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btns button{border:0;border-radius:12px;padding:12px 18px;font-weight:900;font-size:16px;background:var(--go);color:#fff}
+.btns button.sub{background:#d9c9a6;color:var(--ink)}
+.btns button.warn{background:var(--red)}
+.detail{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.detail .card{--w:150px}
+.detail .tx{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;line-height:1.5}
+.detail .tx .a{background:#f0e3c4;border-radius:10px;padding:6px 10px}
+.log{font-size:13px;line-height:1.6;font-weight:700;max-height:60vh;overflow:auto;background:#f3e8cc;border-radius:10px;padding:8px 12px}
+.bigemo{font-size:56px;text-align:center;line-height:1}
+.import-note{font-size:12.5px;color:var(--sub);line-height:1.6;font-weight:700}
+.err{color:var(--red);font-size:13px;font-weight:700;white-space:pre-wrap}
+@media (max-width:700px){
+  .brand{font-size:13px}
+  a.brand .bn{display:none}
+  .tools button{padding:7px 8px;font-size:12px}
+  :root{--bw:min(17vw,8.4dvh);--aw:min(25vw,12.5dvh)}
+  .actions button{font-size:13px;padding:8px 10px;min-height:38px}
+}
+@media (max-width:420px){.tools .long{display:none}.tools{gap:4px}.tools button{padding:7px 7px}}
+/* short screens (phones held sideways): opponent on the left, you on the right */
+@media (max-height:560px){
+  :root{--bw:min(7vw,10.5dvh);--aw:min(10vw,15dvh)}
+  .board{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);column-gap:10px}
+  .msg{grid-column:1/-1;grid-row:1}
+  #opp{grid-column:1;grid-row:2}
+  #mine{grid-column:2;grid-row:2}
+  .side{overflow:hidden;justify-content:flex-start}
+  .info{font-size:11px}
+  .hand{padding-top:6px}
+}
+@media (prefers-reduced-motion:reduce){.slot.target{animation:none}}
+</style>
+</head>
+<body>
+
+
+<div id="app">
+  <div class="bar">
+    <a class="brand" href="../"><span class="hm">◀ ホーム</span><span class="bn">カードバトル</span></a>
+    <div class="tools">
+      <button id="logBtn" type="button">ログ</button>
+      <button id="newBtn" type="button">はじめから</button>
+      <button id="setBtn" type="button"><span class="long">カードを</span>読みこむ</button>
+    </div>
+  </div>
+  <div class="board" id="board">
+    <section class="side" id="opp"></section>
+    <div class="msg" id="msg"></div>
+    <section class="side" id="mine"></section>
+  </div>
+  <div class="hand" id="hand"></div>
+  <div class="actions" id="actions"></div>
+</div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+// ルールの数字をまとめた場所。月1回の見直しで公式ルールが変わっていたら、まずここを直す。
+// version は data/cardpool.json の rulesVersion と合わせる（ずれているとエンジンが警告を出す）。
+(function (root) {
+  'use strict';
+  const RULES = {
+    version: '2026.11',
+    deckSize: 60,
+    openingHand: 7,
+    prizeCount: 6,
+    benchMax: 5,
+    maxCopies: 4,                 // 同じ名前のカードは4枚まで（基本エネルギーは何枚でもよい）
+    weaknessMultiplier: 2,        // 弱点：×2
+    resistanceValue: 30,          // 抵抗力：−30
+    damageUnit: 10,               // ダメカン1個＝10
+    firstPlayerCanAttackTurn1: false,     // 先攻の最初の番はワザを使えない
+    firstPlayerCanPlaySupporterTurn1: false, // 先攻の最初の番はサポートを使えない
+    mulliganBonusDraw: true,      // 相手がマリガンした回数だけ、こちらは引ける（自動で引く）
+    poisonDamage: 10,             // どく：ポケモンチェックで10
+    burnDamage: 20,               // やけど：ポケモンチェックで20、そのあとコインでオモテなら回復
+    confusionSelfDamage: 30,      // こんらん：ワザを使う前のコインがウラなら自分に30
+    exPrizeValue: 2,              // ex が気絶したときに取られるサイドの枚数
+  };
+  root.CardRules = RULES;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RULES;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+// カードバトルの中心部分（ブラウザでも、テスト用のスクリプトでも同じものが動く）。
+// 読み込む順番：rules.js → engine.js。画面（UI）はこのファイルの Game を呼ぶだけにする。
+(function (root) {
+  'use strict';
+  const RULES = root.CardRules;
+  if (!RULES) throw new Error('rules.js を先に読み込んでください');
+
+  // ---------- 乱数（種を決めれば同じ試合を再現できる） ----------
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0; let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  class GameError extends Error {}
+  const fail = msg => { throw new GameError(msg); };
+
+  // ---------- カードデータ ----------
+  class CardDB {
+    constructor(pool) {
+      if (!pool || !Array.isArray(pool.cards)) fail('カードプールの形がおかしい');
+      this.poolVersion = pool.poolVersion; this.rulesVersion = pool.rulesVersion; this.regulation = pool.regulation || { standardMarks: [] };
+      this.byId = new Map();
+      for (const c of pool.cards) { if (this.byId.has(c.id)) fail('id が重複しています: ' + c.id); this.byId.set(c.id, c); }
+      this.warnings = [];
+      if (pool.rulesVersion !== RULES.version) this.warnings.push(`カードプールのルール版（${pool.rulesVersion}）とエンジン（${RULES.version}）が違います`);
+    }
+    get(id) { const c = this.byId.get(id); if (!c) fail('カードが見つかりません: ' + id); return c; }
+    all() { return [...this.byId.values()]; }
+  }
+  const isBasicPokemon = d => d.kind === 'pokemon' && d.stage === 'basic';
+  const isBasicEnergy = d => d.kind === 'energy' && d.energyType === 'basic';
+  const prizeValueOf = d => d.prizeValue || (d.ruleBox === 'ex' ? RULES.exPrizeValue : 1);
+
+  // JSON スキーマでは書きにくい「中身のつじつま」を確かめる
+  function validatePool(db) {
+    const errs = [], names = new Set(db.all().filter(c => c.kind === 'pokemon').map(c => c.name));
+    const need = { draw: ['count'], heal: ['amount', 'target'], status: ['status', 'target'], discardEnergy: ['count'], benchDamage: ['amount'],
+      coinFlipBonus: ['amount'], damagePerEnergy: ['amount'], searchDeckToBench: ['count', 'filter'], searchDeckToHand: ['count', 'filter'],
+      switch: [], discardHandDraw: ['count'], shuffleHandDraw: ['count'], hpBonus: ['amount'] };
+    const checkEffects = (c, list, where) => (list || []).forEach(e => (need[e.op] || []).forEach(k => { if (e[k] === undefined) errs.push(`${c.id}：${where}の ${e.op} に ${k} がありません`); }));
+    for (const c of db.all()) {
+      if (c.kind === 'pokemon') {
+        if (c.stage !== 'basic' && !names.has(c.evolvesFrom)) errs.push(`${c.id}：進化元「${c.evolvesFrom}」がカードプールにありません`);
+        if (c.ruleBox === 'ex' && prizeValueOf(c) !== RULES.exPrizeValue) errs.push(`${c.id}：ex なのにサイドの枚数が ${prizeValueOf(c)} です`);
+        (c.attacks || []).forEach(a => checkEffects(c, a.effects, `ワザ「${a.name}」`));
+        (c.abilities || []).forEach(a => checkEffects(c, a.effects, `特性「${a.name}」`));
+      }
+      if (c.kind === 'trainer') {
+        checkEffects(c, c.effects, 'トレーナーズ');
+        if (c.trainerType === 'tool' && !(c.effects || []).every(e => e.op === 'hpBonus')) errs.push(`${c.id}：どうぐの効果は今は hpBonus だけ対応しています`);
+      }
+    }
+    return errs;
+  }
+  // デッキのルール：60枚ちょうど・同名4枚まで（基本エネルギー以外）・たねポケモン1枚以上・（スタンダードなら）レギュレーション
+  function validateDeck(db, deck, opts = {}) {
+    const rules = opts.rules || RULES, errs = [], byName = new Map();
+    let total = 0, basics = 0;
+    for (const { id, count } of deck.cards || []) {
+      const d = db.byId.get(id);
+      if (!d) { errs.push(`カードプールにないカード: ${id}`); continue; }
+      total += count;
+      if (!isBasicEnergy(d)) byName.set(d.name, (byName.get(d.name) || 0) + count);
+      if (isBasicPokemon(d)) basics += count;
+      if (opts.format === 'standard' && !isBasicEnergy(d) && !db.regulation.standardMarks.includes(d.regulationMark))
+        errs.push(`${d.name} はスタンダードで使えません（マーク ${d.regulationMark || 'なし'}）`);
+    }
+    if (total !== rules.deckSize) errs.push(`デッキは${rules.deckSize}枚ちょうど（今は${total}枚）`);
+    for (const [n, c] of byName) if (c > rules.maxCopies) errs.push(`「${n}」は${rules.maxCopies}枚まで（今は${c}枚）`);
+    if (!basics) errs.push('たねポケモンが1枚もありません');
+    return errs;
+  }
+
+  // ---------- エネルギーが足りるか ----------
+  // cost は ['fire','colorless',...]。特定のタイプはまず同じタイプのエネルギーで払い、足りなければ any（ミックス）で払う。
+  // 残ったエネルギーの数が無色の数以上なら払える。
+  function canPayCost(cost, energyCards) {
+    const units = energyCards.flatMap(c => c.def.provides);
+    const pool = {}; units.forEach(u => { pool[u] = (pool[u] || 0) + 1; });
+    let colorless = 0;
+    const need = {};
+    for (const t of cost) { if (t === 'colorless') colorless++; else need[t] = (need[t] || 0) + 1; }
+    for (const [t, n] of Object.entries(need)) {
+      const exact = Math.min(pool[t] || 0, n); pool[t] = (pool[t] || 0) - exact;
+      const rest = n - exact; if (rest > (pool.any || 0)) return false; pool.any = (pool.any || 0) - rest;
+    }
+    const left = Object.values(pool).reduce((a, b) => a + b, 0);
+    return left >= colorless;
+  }
+
+  // ---------- ダメージ計算（弱点・抵抗力） ----------
+  // base が0のワザには弱点も抵抗力もかからない。結果は0未満にならない。
+  function calcDamage(attackerDef, defenderDef, base, rules = RULES) {
+    if (base <= 0) return { damage: 0, weakness: false, resistance: false };
+    let damage = base;
+    const weakness = !!(defenderDef.weakness && attackerDef.types.includes(defenderDef.weakness.type));
+    if (weakness) damage *= defenderDef.weakness.multiplier || rules.weaknessMultiplier;
+    const resistance = !!(defenderDef.resistance && attackerDef.types.includes(defenderDef.resistance.type));
+    if (resistance) damage -= defenderDef.resistance.value || rules.resistanceValue;
+    return { damage: Math.max(0, damage), weakness, resistance };
+  }
+
+  // ---------- 場のポケモン（進化・エネルギー・どうぐ・ダメカン・特殊状態をまとめて持つ） ----------
+  let nextUid = 1;
+  const instance = def => ({ uid: nextUid++, def });
+  const ROTATION = ['asleep', 'paralyzed', 'confused']; // この3つは同時にならない（新しいほうが上書き）
+  const STATUS_JA = { asleep: 'ねむり', burned: 'やけど', confused: 'こんらん', paralyzed: 'マヒ', poisoned: 'どく' };
+  class Slot {
+    constructor(card, turn) { this.stack = [card]; this.energy = []; this.tool = null; this.damage = 0; this.status = new Set(); this.enteredTurn = turn; this.evolvedTurn = -1; this.paralyzedTurn = -1; }
+    get card() { return this.stack[this.stack.length - 1]; }
+    get def() { return this.card.def; }
+    get name() { return this.def.name; }
+    get maxHp() { let hp = this.def.hp; if (this.tool) for (const e of this.tool.def.effects || []) if (e.op === 'hpBonus') hp += e.amount; return hp; }
+    get hpLeft() { return Math.max(0, this.maxHp - this.damage); }
+    allCards() { return [...this.stack, ...this.energy, ...(this.tool ? [this.tool] : [])]; }
+    clearStatus() { this.status.clear(); }
+  }
+  class Player {
+    constructor(index, name) {
+      this.index = index; this.name = name; this.deck = []; this.hand = []; this.prizes = []; this.discard = [];
+      this.active = null; this.bench = []; this.mulligans = 0; this.turnsTaken = 0; this.resetTurnFlags();
+    }
+    resetTurnFlags() { this.energyAttached = false; this.supporterPlayed = false; this.retreated = false; this.stadiumPlayed = false; }
+    get inPlay() { return (this.active ? [this.active] : []).concat(this.bench); }
+  }
+
+  // 選ぶ場面（どれをバトル場に出す？など）は chooser に聞く。UI は自分の chooser を渡せばよい。
+  // 何も渡さなければ、とりあえず無難に選ぶ（テストや自動対戦用）。
+  function defaultChooser(kind, options, ctx) {
+    switch (kind) {
+      case 'setupActive': { let best = 0; options.forEach((c, i) => { if (c.def.hp > options[best].def.hp) best = i; }); return best; }
+      case 'setupBench': return options.map((_, i) => i).slice(0, ctx.max);
+      case 'promote': case 'switchTarget': { let best = 0; options.forEach((s, i) => { if (s.hpLeft > options[best].hpLeft) best = i; }); return best; }
+      case 'healTarget': { let best = 0; options.forEach((s, i) => { if (s.damage > options[best].damage) best = i; }); return best; }
+      default: return 0;
+    }
+  }
+
+  class Game {
+    /**
+     * @param {CardDB} db
+     * @param {{cards:{id:string,count:number}[]}} deckA 先に名前を書いたほう（プレイヤー1）
+     * @param {object} opts {seed, names:[..], chooser(kind, options, ctx), first:0|1, rules:{…上書き}, format:'standard'|'unlimited'}
+     */
+    constructor(db, deckA, deckB, opts = {}) {
+      this.db = db; this.rules = Object.assign({}, RULES, opts.rules || {});
+      this.rng = makeRng(opts.seed ?? Date.now()); this.chooser = opts.chooser || defaultChooser;
+      this.log = []; this.turn = 0; this.current = 0; this.winner = null; this.winReason = ''; this.phase = 'setup'; this.stadium = null; this.opts = opts;
+      const names = opts.names || ['プレイヤー1', 'プレイヤー2'];
+      this.players = [new Player(0, names[0]), new Player(1, names[1])];
+      [deckA, deckB].forEach((d, i) => {
+        const errs = validateDeck(db, d, { rules: this.rules, format: opts.format });
+        if (errs.length && !opts.allowInvalidDecks) fail(`${names[i]}のデッキ：${errs.join(' / ')}`);
+        this.players[i].deck = (d.cards || []).flatMap(({ id, count }) => Array.from({ length: count }, () => instance(db.get(id))));
+      });
+    }
+    say(msg) { this.log.push(msg); }
+    coin() { const heads = this.rng() < 0.5; this.say(`コイン：${heads ? 'オモテ' : 'ウラ'}`); return heads; }
+    shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    get me() { return this.players[this.current]; }
+    opponentOf(p) { return this.players[1 - p.index]; }
+    draw(p, n) { const got = []; for (let i = 0; i < n && p.deck.length; i++) got.push(p.deck.shift()); p.hand.push(...got); return got; }
+    choose(kind, options, ctx = {}) {
+      if (this.picks && this.picks.length) return this.picks.shift(); // UI が先に選んでおいた答え
+      return this.chooser(kind, options, Object.assign({ game: this }, ctx));
+    }
+
+    // ---------- 準備 ----------
+    setup() {
+      if (this.phase !== 'setup') fail('準備はもう終わっています');
+      for (const p of this.players) {
+        this.shuffle(p.deck); this.draw(p, this.rules.openingHand);
+        while (!p.hand.some(c => isBasicPokemon(c.def))) {
+          if (p.mulligans > 50) fail(`${p.name}のデッキにたねポケモンが引けません`);
+          p.deck.push(...p.hand.splice(0)); this.shuffle(p.deck); this.draw(p, this.rules.openingHand); p.mulligans++;
+          this.say(`${p.name}はマリガン（${p.mulligans}回目）`);
+        }
+      }
+      if (this.rules.mulliganBonusDraw) for (const p of this.players) { const n = this.opponentOf(p).mulligans; if (n) { this.draw(p, n); this.say(`${p.name}は相手のマリガンぶん${n}枚引く`); } }
+      for (const p of this.players) {
+        const basics = p.hand.filter(c => isBasicPokemon(c.def));
+        const a = basics[this.choose('setupActive', basics, { player: p })];
+        p.hand.splice(p.hand.indexOf(a), 1); p.active = new Slot(a, 0);
+        const rest = p.hand.filter(c => isBasicPokemon(c.def));
+        const picks = this.choose('setupBench', rest, { player: p, max: this.rules.benchMax }) || [];
+        for (const i of picks.slice(0, this.rules.benchMax)) { const c = rest[i]; p.hand.splice(p.hand.indexOf(c), 1); p.bench.push(new Slot(c, 0)); }
+        p.prizes = p.deck.splice(0, this.rules.prizeCount);
+      }
+      this.firstPlayer = this.opts.first ?? (this.coin() ? 0 : 1);
+      this.say(`先攻は${this.players[this.firstPlayer].name}`);
+      this.phase = 'main'; this.turn = 1; this.current = this.firstPlayer;
+      this.startTurn();
+      return this;
+    }
+
+    // ---------- 番のはじめ：1枚引く（引けなければ負け） ----------
+    startTurn() {
+      const p = this.me; p.resetTurnFlags(); p.turnsTaken++;
+      this.say(`--- ${this.turn}ターン目：${p.name}の番 ---`);
+      if (!p.deck.length) return this.finish(1 - p.index, `${p.name}の山札がなくなった`);
+      const [c] = this.draw(p, 1); this.say(`${p.name}は1枚引いた`);
+      return c;
+    }
+    requireMain() {
+      if (this.winner !== null) fail('もう勝負はついています'); if (this.phase !== 'main') fail('今はその操作ができません');
+      if (this.players.some(p => p.mustPromote)) fail('先に次のバトルポケモンを選んでください');
+    }
+    slotAt(p, target) { const s = target === 'active' ? p.active : p.bench[target]; if (!s) fail('そこにポケモンがいません'); return s; }
+    takeFromHand(p, i, test, what) { const c = p.hand[i]; if (!c) fail('手札にそのカードがありません'); if (!test(c.def)) fail(`そのカードは${what}ではありません`); return c; }
+    removeFromHand(p, c) { p.hand.splice(p.hand.indexOf(c), 1); }
+
+    // ---------- エネルギー手貼り（1ターンに1回） ----------
+    attachEnergy(handIndex, target = 'active') {
+      this.requireMain(); const p = this.me;
+      const c = this.takeFromHand(p, handIndex, d => d.kind === 'energy', 'エネルギー');
+      if (p.energyAttached) fail('エネルギーはこの番もうつけました');
+      const s = this.slotAt(p, target);
+      this.removeFromHand(p, c); s.energy.push(c); p.energyAttached = true;
+      this.say(`${p.name}は${s.name}に${c.def.name}をつけた`);
+    }
+    // ---------- たねポケモンをベンチに出す ----------
+    playBasic(handIndex) {
+      this.requireMain(); const p = this.me;
+      const c = this.takeFromHand(p, handIndex, isBasicPokemon, 'たねポケモン');
+      if (p.bench.length >= this.rules.benchMax) fail(`ベンチは${this.rules.benchMax}匹まで`);
+      this.removeFromHand(p, c); p.bench.push(new Slot(c, this.turn));
+      this.say(`${p.name}は${c.def.name}をベンチに出した`);
+    }
+    // ---------- 進化（自分の最初の番・出したばかりのポケモン・同じ番に2回はできない） ----------
+    evolve(handIndex, target = 'active') {
+      this.requireMain(); const p = this.me;
+      const c = this.takeFromHand(p, handIndex, d => d.kind === 'pokemon' && d.stage !== 'basic', '進化ポケモン');
+      const s = this.slotAt(p, target);
+      if (s.name !== c.def.evolvesFrom) fail(`${c.def.name}は${s.name}から進化できません`);
+      if (p.turnsTaken <= 1) fail('自分の最初の番は進化できません');
+      if (s.enteredTurn >= this.turn || s.evolvedTurn >= this.turn) fail('この番に出した・進化したポケモンは進化できません');
+      this.removeFromHand(p, c); s.stack.push(c); s.evolvedTurn = this.turn; s.clearStatus();
+      this.say(`${p.name}は${s.stack[s.stack.length - 2].def.name}を${c.def.name}に進化させた`);
+    }
+    // ---------- トレーナーズ ----------
+    playTrainer(handIndex, opts = {}) {
+      this.requireMain(); const p = this.me;
+      this.picks = (opts.picks || []).slice(); // 例：回復スプレーで回復するポケモン、捕獲ネットで探すカード
+      const c = this.takeFromHand(p, handIndex, d => d.kind === 'trainer', 'トレーナーズ');
+      const t = c.def.trainerType;
+      if (t === 'supporter') {
+        if (p.supporterPlayed) fail('サポートは1ターンに1枚まで');
+        if (this.turn === 1 && !this.rules.firstPlayerCanPlaySupporterTurn1) fail('先攻の最初の番はサポートを使えません');
+      }
+      if (t === 'stadium' && p.stadiumPlayed) fail('スタジアムは1ターンに1枚まで');
+      if (t === 'tool') {
+        const s = this.slotAt(p, opts.target ?? 'active');
+        if (s.tool) fail('そのポケモンにはもうどうぐがついています');
+        this.removeFromHand(p, c); s.tool = c; this.say(`${p.name}は${s.name}に${c.def.name}をつけた`); return;
+      }
+      if ((c.def.effects || []).some(e => e.op === 'switch') && !p.bench.length) fail('ベンチにポケモンがいないので入れ替えられません');
+      this.removeFromHand(p, c); // 先に手札から出す（「手札をトラッシュ」の効果で自分を2回数えないため）
+      this.say(`${p.name}は${c.def.name}を使った`);
+      if (t === 'supporter') p.supporterPlayed = true;
+      if (t === 'stadium') { if (this.stadium) this.players[this.stadium.owner].discard.push(this.stadium.card); this.stadium = { card: c, owner: p.index }; p.stadiumPlayed = true; }
+      try { this.runEffects(c.def.effects || [], { player: p, source: c }); } finally { this.picks = null; }
+      if (t !== 'stadium') p.discard.push(c);
+    }
+    // ---------- にげる（エネルギーをにげるエネルギーぶんトラッシュ、1ターンに1回） ----------
+    retreat(benchIndex, energyIndexes) {
+      this.requireMain(); const p = this.me, a = p.active;
+      if (p.retreated) fail('にげるのは1ターンに1回まで');
+      if (a.status.has('asleep') || a.status.has('paralyzed')) fail(`${STATUS_JA[[...a.status].find(s => s === 'asleep' || s === 'paralyzed')]}のポケモンはにげられません`);
+      const to = this.slotAt(p, benchIndex), cost = a.def.retreatCost;
+      const idx = energyIndexes || a.energy.map((_, i) => i).slice(0, cost);
+      if (idx.length < cost) fail(`にげるにはエネルギーが${cost}個いります`);
+      const paid = idx.slice(0, cost).sort((x, y) => y - x).map(i => a.energy.splice(i, 1)[0]);
+      p.discard.push(...paid); a.clearStatus();
+      p.bench[benchIndex] = a; p.active = to; p.retreated = true;
+      this.say(`${p.name}は${a.name}をにがして${to.name}を出した`);
+    }
+
+    // ---------- ワザ（使ったら番が終わる） ----------
+    attackProblem(i) {
+      const p = this.me, a = p.active;
+      if (!a) return 'バトル場にポケモンがいません';
+      if (this.turn === 1 && !this.rules.firstPlayerCanAttackTurn1) return '先攻の最初の番はワザを使えません';
+      if (a.status.has('asleep')) return 'ねむりのポケモンはワザを使えません';
+      if (a.status.has('paralyzed')) return 'マヒのポケモンはワザを使えません';
+      const atk = a.def.attacks[i]; if (!atk) return 'そのワザはありません';
+      if (!canPayCost(atk.cost, a.energy)) return 'エネルギーが足りません';
+      return null;
+    }
+    attack(i) {
+      this.requireMain(); const why = this.attackProblem(i); if (why) fail(why);
+      const p = this.me, o = this.opponentOf(p), a = p.active, atk = a.def.attacks[i];
+      this.say(`${a.name}の「${atk.name}」`);
+      let result = null;
+      if (a.status.has('confused') && !this.coin()) {
+        a.damage += this.rules.confusionSelfDamage; this.say(`こんらんで自分に${this.rules.confusionSelfDamage}ダメージ`);
+      } else {
+        const effects = atk.effects || [];
+        let base = atk.damage;
+        for (const e of effects) {
+          if (e.op === 'coinFlipBonus' && this.coin()) base += e.amount;
+          if (e.op === 'damagePerEnergy') base = e.amount * a.energy.length;
+        }
+        if (o.active) result = this.dealDamage(a, o.active, base);
+        this.runEffects(effects.filter(e => !['coinFlipBonus', 'damagePerEnergy'].includes(e.op)), { player: p, source: a, attacker: a });
+      }
+      this.checkKnockOuts();
+      if (this.winner === null) this.passTurn();
+      return result;
+    }
+    /** 攻撃側 a のワザで、守る側 d に base ダメージ（弱点・抵抗力を計算して）を与える */
+    dealDamage(a, d, base, { weaknessResistance = true } = {}) {
+      const r = weaknessResistance ? calcDamage(a.def, d.def, base, this.rules) : { damage: Math.max(0, base), weakness: false, resistance: false };
+      d.damage += r.damage;
+      if (r.damage || base) this.say(`${d.name}に${r.damage}ダメージ${r.weakness ? '（弱点×' + (d.def.weakness.multiplier || this.rules.weaknessMultiplier) + '）' : ''}${r.resistance ? '（抵抗力−' + (d.def.resistance.value || this.rules.resistanceValue) + '）' : ''}　残りHP ${d.hpLeft}`);
+      return r;
+    }
+    // ---------- 気絶の判定：サイドを取る・新しいバトルポケモンを出す・勝ち負け ----------
+    checkKnockOuts() {
+      for (const p of this.players) {
+        for (const s of p.inPlay.slice()) {
+          if (s.damage < s.maxHp) continue;
+          const taker = this.opponentOf(p), n = Math.min(prizeValueOf(s.def), taker.prizes.length);
+          this.say(`${s.name}は気絶した`);
+          p.discard.push(...s.allCards());
+          if (p.active === s) p.active = null; else p.bench.splice(p.bench.indexOf(s), 1);
+          if (n) { taker.hand.push(...taker.prizes.splice(0, n)); this.say(`${taker.name}はサイドを${n}枚とった（残り${taker.prizes.length}枚）`); }
+        }
+      }
+      const won = this.players.map(p => !p.prizes.length || !this.opponentOf(p).inPlay.length);
+      if (won[0] && won[1]) return this.finish(-1, 'どちらも勝利条件を満たしたので引き分け');
+      for (const p of this.players) if (won[p.index]) return this.finish(p.index, !p.prizes.length ? 'サイドをすべてとった' : '相手の場にポケモンがいなくなった');
+      for (const p of this.players) if (!p.active && p.bench.length) {
+        const i = this.choose('promote', p.bench, { player: p });
+        if (i == null) { p.mustPromote = true; this.say(`${p.name}は次のバトルポケモンを選んでください`); }
+        else this.promote(i, p.index);
+      }
+    }
+    /** 気絶のあと、ベンチの benchIndex 番目をバトル場に出す（chooser が null を返して後回しにしたとき UI から呼ぶ） */
+    promote(benchIndex, playerIndex = this.current) {
+      const p = this.players[playerIndex];
+      if (p.active) fail('バトル場にはもうポケモンがいます');
+      const s = p.bench[benchIndex]; if (!s) fail('そのベンチにはポケモンがいません');
+      p.bench.splice(benchIndex, 1); p.active = s; p.mustPromote = false;
+      this.say(`${p.name}は${s.name}をバトル場に出した`);
+    }
+    finish(winner, reason) {
+      this.winner = winner; this.winReason = reason; this.phase = 'over';
+      this.say(winner < 0 ? `引き分け：${reason}` : `${this.players[winner].name}の勝ち：${reason}`);
+    }
+    // ---------- 番の終わり：ポケモンチェック → 相手の番 ----------
+    endTurn() { this.requireMain(); this.passTurn(); }
+    // ワザのあとにも使う内部の処理（気絶のあとの「次のポケモン選び」が残っていても、番は相手に移る）
+    passTurn() {
+      this.checkup();
+      if (this.winner !== null) return;
+      this.turn++; this.current = 1 - this.current;
+      this.startTurn();
+    }
+    checkup() {
+      const ended = this.me;
+      for (const p of this.players) {
+        const s = p.active; if (!s) continue;
+        if (s.status.has('poisoned')) { s.damage += this.rules.poisonDamage; this.say(`${s.name}はどくで${this.rules.poisonDamage}ダメージ`); }
+        if (s.status.has('burned')) { s.damage += this.rules.burnDamage; this.say(`${s.name}はやけどで${this.rules.burnDamage}ダメージ`); if (this.coin()) { s.status.delete('burned'); this.say(`${s.name}のやけどが治った`); } }
+        if (s.status.has('asleep') && this.coin()) { s.status.delete('asleep'); this.say(`${s.name}は目をさました`); }
+        if (s.status.has('paralyzed') && p === ended && s.paralyzedTurn < this.turn) { s.status.delete('paralyzed'); this.say(`${s.name}のマヒが治った`); }
+      }
+      this.checkKnockOuts();
+    }
+
+    // ---------- 効果の実行 ----------
+    runEffects(effects, ctx) {
+      const p = ctx.player, o = this.opponentOf(p);
+      for (const e of effects) {
+        switch (e.op) {
+          case 'draw': this.draw(p, e.count); this.say(`${p.name}は${e.count}枚引いた`); break;
+          case 'heal': {
+            const s = e.target === 'self' ? ctx.attacker : p.inPlay[this.choose('healTarget', p.inPlay, { player: p })];
+            if (s) { const h = Math.min(e.amount, s.damage); s.damage -= h; this.say(`${s.name}のHPを${h}回復`); }
+            break;
+          }
+          case 'status': {
+            const s = e.target === 'self' ? ctx.attacker : o.active;
+            if (!s || (e.coin && !this.coin())) break;
+            if (ROTATION.includes(e.status)) ROTATION.forEach(x => s.status.delete(x));
+            s.status.add(e.status); if (e.status === 'paralyzed') s.paralyzedTurn = this.turn;
+            this.say(`${s.name}は${STATUS_JA[e.status]}になった`); break;
+          }
+          case 'discardEnergy': {
+            const s = ctx.attacker; if (!s) break;
+            for (let k = 0; k < e.count; k++) {
+              const i = s.energy.findIndex(c => !e.energyType || c.def.provides.includes(e.energyType) || c.def.provides.includes('any'));
+              if (i < 0) break; p.discard.push(s.energy.splice(i, 1)[0]);
+            }
+            this.say(`${s.name}のエネルギーを${e.count}個トラッシュ`); break;
+          }
+          case 'benchDamage': { // ベンチへのダメージには弱点・抵抗力はかからない
+            for (const s of o.bench) this.dealDamage(ctx.attacker, s, e.amount, { weaknessResistance: false });
+            break;
+          }
+          case 'searchDeckToBench': case 'searchDeckToHand': {
+            const hits = p.deck.filter(c => matches(c.def, e.filter));
+            for (let k = 0; k < e.count && hits.length; k++) {
+              if (e.op === 'searchDeckToBench' && p.bench.length >= this.rules.benchMax) break;
+              const c = hits.splice(this.choose('searchPick', hits, { player: p, op: e.op }), 1)[0];
+              p.deck.splice(p.deck.indexOf(c), 1);
+              if (e.op === 'searchDeckToBench') { p.bench.push(new Slot(c, this.turn)); this.say(`${p.name}は${c.def.name}をベンチに出した`); }
+              else { p.hand.push(c); this.say(`${p.name}は${c.def.name}を手札に加えた`); }
+            }
+            this.shuffle(p.deck); break;
+          }
+          case 'switch': {
+            if (!p.bench.length) break;
+            const i = this.choose('switchTarget', p.bench, { player: p }), a = p.active;
+            a.clearStatus(); p.active = p.bench[i]; p.bench[i] = a; this.say(`${p.name}は${p.active.name}と入れ替えた`); break;
+          }
+          case 'discardHandDraw': p.discard.push(...p.hand.splice(0)); this.draw(p, e.count); this.say(`${p.name}は手札をトラッシュして${e.count}枚引いた`); break;
+          case 'shuffleHandDraw': p.deck.push(...p.hand.splice(0)); this.shuffle(p.deck); this.draw(p, e.count); this.say(`${p.name}は手札を山札にもどして${e.count}枚引いた`); break;
+          case 'hpBonus': break; // どうぐとしてついている間だけ maxHp で計算する
+          default: fail('まだ対応していない効果です: ' + e.op);
+        }
+      }
+    }
+
+    // ---------- 今できること（UI のボタンやコンピュータ用） ----------
+    legalActions() {
+      if (this.winner !== null || this.phase !== 'main' || this.players.some(p => p.mustPromote)) return [];
+      const p = this.me, out = [{ type: 'endTurn' }];
+      const targets = ['active', ...p.bench.map((_, i) => i)];
+      p.hand.forEach((c, h) => {
+        const d = c.def;
+        if (d.kind === 'energy' && !p.energyAttached) targets.forEach(t => out.push({ type: 'attachEnergy', hand: h, target: t }));
+        if (isBasicPokemon(d) && p.bench.length < this.rules.benchMax) out.push({ type: 'playBasic', hand: h });
+        if (d.kind === 'pokemon' && d.stage !== 'basic' && p.turnsTaken > 1)
+          targets.forEach(t => { const s = this.slotAt(p, t); if (s.name === d.evolvesFrom && s.enteredTurn < this.turn && s.evolvedTurn < this.turn) out.push({ type: 'evolve', hand: h, target: t }); });
+        if (d.kind === 'trainer') {
+          if (d.trainerType === 'supporter' && (p.supporterPlayed || (this.turn === 1 && !this.rules.firstPlayerCanPlaySupporterTurn1))) return;
+          if (d.trainerType === 'tool') { targets.forEach(t => { if (!this.slotAt(p, t).tool) out.push({ type: 'playTrainer', hand: h, target: t }); }); return; }
+          if ((d.effects || []).some(e => e.op === 'switch') && !p.bench.length) return;
+          if ((d.effects || []).some(e => e.op === 'searchDeckToBench') && p.bench.length >= this.rules.benchMax) return;
+          out.push({ type: 'playTrainer', hand: h });
+        }
+      });
+      if (p.active && !p.retreated && p.bench.length && p.active.energy.length >= p.active.def.retreatCost && !p.active.status.has('asleep') && !p.active.status.has('paralyzed'))
+        p.bench.forEach((_, i) => out.push({ type: 'retreat', bench: i }));
+      if (p.active) p.active.def.attacks.forEach((_, i) => { if (!this.attackProblem(i)) out.push({ type: 'attack', index: i }); });
+      return out;
+    }
+    do(action) {
+      switch (action.type) {
+        case 'attachEnergy': return this.attachEnergy(action.hand, action.target);
+        case 'playBasic': return this.playBasic(action.hand);
+        case 'evolve': return this.evolve(action.hand, action.target);
+        case 'playTrainer': return this.playTrainer(action.hand, { target: action.target });
+        case 'retreat': return this.retreat(action.bench);
+        case 'attack': return this.attack(action.index);
+        case 'endTurn': return this.endTurn();
+      }
+      fail('知らない操作: ' + action.type);
+    }
+  }
+  function matches(d, f = {}) { return Object.entries(f).every(([k, v]) => k === 'type' ? (d.types || []).includes(v) : d[k] === v); }
+
+  // ---------- かんたんなコンピュータ（自動対戦・テスト用） ----------
+  // 方針：ベンチを増やす → 進化 → エネルギーをバトル場に → 使えるトレーナーズ → 一番強いワザ。
+  const SimpleAI = {
+    chooseAction(game) {
+      const acts = game.legalActions(), pick = t => acts.filter(a => a.type === t);
+      return pick('playBasic')[0] || pick('evolve')[0]
+        || pick('attachEnergy').find(a => a.target === 'active')
+        || pick('playTrainer').find(a => { const d = game.me.hand[a.hand].def; return d.trainerType !== 'supporter' || game.me.hand.length <= 3; })
+        || pick('attack').sort((x, y) => game.me.active.def.attacks[y.index].damage - game.me.active.def.attacks[x.index].damage)[0]
+        || { type: 'endTurn' };
+    },
+    playTurn(game, maxSteps = 60) {
+      const me = game.current;
+      for (let step = 0; step < maxSteps && game.winner === null && game.current === me; step++) {
+        for (const p of game.players) if (p.mustPromote) game.promote(defaultChooser('promote', p.bench, {}), p.index);
+        game.do(this.chooseAction(game));
+      }
+    },
+  };
+
+  const api = { RULES, makeRng, GameError, CardDB, Game, Slot, Player, calcDamage, canPayCost, validateDeck, validatePool, prizeValueOf, SimpleAI, defaultChooser, matches, isBasicPokemon, STATUS_JA };
+  root.CardEngine = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+// JSON スキーマ（このプロジェクトで使う機能だけ）でデータを確かめる小さな検査器。
+// 対応：$ref（#/$defs/… と別ファイル名）・type・enum・const・required・properties・additionalProperties:false・
+//       items・minItems・maxItems・minimum・maximum・multipleOf・minLength・pattern・oneOf・if/then
+(function (root) {
+  'use strict';
+  function typeOf(v) { return Array.isArray(v) ? 'array' : v === null ? 'null' : Number.isInteger(v) ? 'integer' : typeof v; }
+  function resolve(ref, cur, schemas) {
+    const [file, frag] = ref.split('#');
+    const doc = file ? schemas[file] : cur.doc;
+    if (!doc) throw new Error('スキーマが見つかりません: ' + ref);
+    let s = doc; if (frag) for (const k of frag.split('/').filter(Boolean)) s = s[k];
+    if (!s) throw new Error('参照先がありません: ' + ref);
+    return { schema: s, doc };
+  }
+  function check(value, schema, path, ctx, errs) {
+    if (schema.$ref) { const r = resolve(schema.$ref, ctx, ctx.schemas); return check(value, r.schema, path, { doc: r.doc, schemas: ctx.schemas }, errs); }
+    const t = typeOf(value);
+    if (schema.type) { const ok = schema.type === t || (schema.type === 'number' && (t === 'integer' || t === 'number')); if (!ok) { errs.push(`${path}：${schema.type} のはずが ${t}`); return; } }
+    if ('const' in schema && value !== schema.const) errs.push(`${path}：${JSON.stringify(schema.const)} のはずが ${JSON.stringify(value)}`);
+    if (schema.enum && !schema.enum.includes(value)) errs.push(`${path}：${JSON.stringify(value)} は使えない値（${schema.enum.join(', ')}）`);
+    if (t === 'string') {
+      if (schema.minLength && value.length < schema.minLength) errs.push(`${path}：文字が短すぎます`);
+      if (schema.pattern && !new RegExp(schema.pattern).test(value)) errs.push(`${path}：形が違います（${schema.pattern}）`);
+    }
+    if (t === 'integer' || t === 'number') {
+      if ('minimum' in schema && value < schema.minimum) errs.push(`${path}：${schema.minimum} 以上のはず`);
+      if ('maximum' in schema && value > schema.maximum) errs.push(`${path}：${schema.maximum} 以下のはず`);
+      if (schema.multipleOf && value % schema.multipleOf !== 0) errs.push(`${path}：${schema.multipleOf} の倍数のはず`);
+    }
+    if (t === 'array') {
+      if ('minItems' in schema && value.length < schema.minItems) errs.push(`${path}：${schema.minItems} 個以上のはず`);
+      if ('maxItems' in schema && value.length > schema.maxItems) errs.push(`${path}：${schema.maxItems} 個以下のはず`);
+      if (schema.items) value.forEach((v, i) => check(v, schema.items, `${path}[${i}]`, ctx, errs));
+    }
+    if (t === 'object') {
+      for (const k of schema.required || []) if (!(k in value)) errs.push(`${path}：${k} がありません`);
+      const props = schema.properties || {};
+      for (const [k, v] of Object.entries(value)) {
+        if (props[k]) check(v, props[k], `${path}.${k}`, ctx, errs);
+        else if (schema.additionalProperties === false) errs.push(`${path}：知らない項目 ${k}`);
+      }
+    }
+    if (schema.if) {
+      const e = []; check(value, schema.if, path, ctx, e);
+      if (!e.length && schema.then) check(value, schema.then, path, ctx, errs);
+    }
+    if (schema.oneOf) {
+      const results = schema.oneOf.map(s => { const e = []; check(value, s, path, ctx, e); return e; });
+      const okCount = results.filter(e => !e.length).length;
+      if (okCount !== 1) {
+        if (okCount === 0) {
+          // いちばん近い候補（kind が合うもの）のエラーを見せる
+          const best = results.reduce((a, b) => (b.length < a.length ? b : a));
+          errs.push(...best);
+        } else errs.push(`${path}：複数の形に当てはまってしまいます`);
+      }
+    }
+  }
+  /** value を schemas[name] で確かめ、エラーの文字列の配列を返す（空なら OK） */
+  function validate(value, name, schemas) {
+    const errs = []; check(value, schemas[name], '$', { doc: schemas[name], schemas }, errs); return errs;
+  }
+  root.SchemaCheck = { validate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.SchemaCheck;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+(()=>{
+const E=CardEngine;
+const SAMPLE_POOL={"poolVersion": "0.1.0", "rulesVersion": "2026.11", "updatedAt": "2026-11-01", "regulation": {"standardMarks": ["G", "H"]}, "cards": [{"id": "hinokoron", "name": "ヒノコロン", "kind": "pokemon", "set": "はじまり", "number": "001", "rarity": "common", "regulationMark": "G", "stage": "basic", "hp": 70, "types": ["fire"], "weakness": {"type": "water", "multiplier": 2}, "retreatCost": 1, "attacks": [{"name": "たいあたり", "cost": ["colorless"], "damage": 10}, {"name": "ひのこ", "cost": ["fire"], "damage": 20}], "flavor": "しっぽの先に小さな火がともっている。うれしいと火が大きくなる。"}, {"id": "homuradon", "name": "ホムラドン", "kind": "pokemon", "set": "はじまり", "number": "002", "rarity": "uncommon", "regulationMark": "G", "stage": "stage1", "evolvesFrom": "ヒノコロン", "hp": 120, "types": ["fire"], "weakness": {"type": "water", "multiplier": 2}, "retreatCost": 2, "attacks": [{"name": "ひっかく", "cost": ["colorless", "colorless"], "damage": 30}, {"name": "だいもんじブレス", "cost": ["fire", "fire", "colorless"], "damage": 100, "text": "このポケモンについている炎エネルギーを1個トラッシュする。", "effects": [{"op": "discardEnergy", "target": "self", "count": 1, "energyType": "fire"}]}]}, {"id": "shizukun", "name": "シズクン", "kind": "pokemon", "set": "はじまり", "number": "003", "rarity": "common", "regulationMark": "G", "stage": "basic", "hp": 60, "types": ["water"], "weakness": {"type": "lightning", "multiplier": 2}, "retreatCost": 1, "attacks": [{"name": "みずでっぽう", "cost": ["water"], "damage": 20}]}, {"id": "namigarudo", "name": "ナミガルド", "kind": "pokemon", "set": "はじまり", "number": "004", "rarity": "uncommon", "regulationMark": "G", "stage": "stage1", "evolvesFrom": "シズクン", "hp": 110, "types": ["water"], "weakness": {"type": "lightning", "multiplier": 2}, "retreatCost": 2, "attacks": [{"name": "なみのり", "cost": ["water", "colorless"], "damage": 40}, {"name": "アクアスプラッシュ", "cost": ["water", "water", "colorless"], "damage": 60, "damageSuffix": "+", "text": "コインを1回投げオモテなら、30ダメージ追加。", "effects": [{"op": "coinFlipBonus", "amount": 30}]}]}, {"id": "pirinezu", "name": "ピリネズ", "kind": "pokemon", "set": "はじまり", "number": "005", "rarity": "common", "regulationMark": "G", "stage": "basic", "hp": 60, "types": ["lightning"], "weakness": {"type": "fighting", "multiplier": 2}, "retreatCost": 1, "attacks": [{"name": "でんきショック", "cost": ["lightning"], "damage": 10, "text": "コインを1回投げオモテなら、相手のバトルポケモンをマヒにする。", "effects": [{"op": "status", "target": "opponentActive", "status": "paralyzed", "coin": true}]}, {"name": "スパークボール", "cost": ["lightning", "colorless"], "damage": 30}]}, {"id": "happaru", "name": "ハッパル", "kind": "pokemon", "set": "はじまり", "number": "006", "rarity": "common", "regulationMark": "G", "stage": "basic", "hp": 70, "types": ["grass"], "weakness": {"type": "fire", "multiplier": 2}, "retreatCost": 1, "attacks": [{"name": "すいとる", "cost": ["grass"], "damage": 20, "text": "このポケモンのHPを20回復する。", "effects": [{"op": "heal", "target": "self", "amount": 20}]}]}, {"id": "jurei-ex", "name": "ジュレイex", "kind": "pokemon", "set": "はじまり", "number": "007", "rarity": "double-rare", "regulationMark": "H", "stage": "basic", "hp": 200, "types": ["grass"], "weakness": {"type": "fire", "multiplier": 2}, "retreatCost": 3, "ruleBox": "ex", "prizeValue": 2, "attacks": [{"name": "ねっこしばり", "cost": ["grass", "colorless"], "damage": 40, "effects": [{"op": "status", "target": "opponentActive", "status": "poisoned"}], "text": "相手のバトルポケモンをどくにする。"}, {"name": "じゅかいのいかり", "cost": ["grass", "grass", "colorless"], "damage": 120}]}, {"id": "gotsuishi", "name": "ゴツイシ", "kind": "pokemon", "set": "はじまり", "number": "008", "rarity": "common", "regulationMark": "G", "stage": "basic", "hp": 90, "types": ["fighting"], "weakness": {"type": "grass", "multiplier": 2}, "retreatCost": 2, "attacks": [{"name": "いわおとし", "cost": ["fighting", "colorless"], "damage": 40}]}, {"id": "yumekurage", "name": "ユメクラゲ", "kind": "pokemon", "set": "はじまり", "number": "009", "rarity": "common", "regulationMark": "G", "stage": "basic", "hp": 70, "types": ["psychic"], "weakness": {"type": "darkness", "multiplier": 2}, "resistance": {"type": "fighting", "value": 30}, "retreatCost": 1, "attacks": [{"name": "ねむりのうた", "cost": ["psychic"], "damage": 0, "text": "相手のバトルポケモンをねむりにする。", "effects": [{"op": "status", "target": "opponentActive", "status": "asleep"}]}, {"name": "ゆらゆらウェーブ", "cost": ["psychic", "colorless"], "damage": 20, "text": "相手のベンチポケモン全員に、それぞれ10ダメージ。", "effects": [{"op": "benchDamage", "target": "opponentBench", "amount": 10}]}]}, {"id": "fuwatori", "name": "フワトリ", "kind": "pokemon", "set": "はじまり", "number": "010", "rarity": "common", "regulationMark": "G", "stage": "basic", "hp": 60, "types": ["colorless"], "weakness": {"type": "lightning", "multiplier": 2}, "resistance": {"type": "fighting", "value": 30}, "retreatCost": 0, "attacks": [{"name": "つつく", "cost": ["colorless"], "damage": 10}, {"name": "かぜおこし", "cost": ["colorless", "colorless"], "damage": 10, "damageSuffix": "×", "text": "このポケモンについているエネルギーの数×10ダメージ。", "effects": [{"op": "damagePerEnergy", "target": "self", "amount": 10}]}]}, {"id": "energy-grass", "name": "基本草エネルギー", "kind": "energy", "energyType": "basic", "provides": ["grass"]}, {"id": "energy-fire", "name": "基本炎エネルギー", "kind": "energy", "energyType": "basic", "provides": ["fire"]}, {"id": "energy-water", "name": "基本水エネルギー", "kind": "energy", "energyType": "basic", "provides": ["water"]}, {"id": "energy-lightning", "name": "基本雷エネルギー", "kind": "energy", "energyType": "basic", "provides": ["lightning"]}, {"id": "energy-psychic", "name": "基本超エネルギー", "kind": "energy", "energyType": "basic", "provides": ["psychic"]}, {"id": "energy-fighting", "name": "基本闘エネルギー", "kind": "energy", "energyType": "basic", "provides": ["fighting"]}, {"id": "mix-energy", "name": "ミックスエネルギー", "kind": "energy", "set": "はじまり", "number": "011", "rarity": "uncommon", "regulationMark": "G", "energyType": "special", "provides": ["any"], "text": "このカードは、すべてのタイプのエネルギー1個ぶんとしてはたらく。"}, {"id": "hokaku-net", "name": "捕獲ネット", "kind": "trainer", "set": "はじまり", "number": "012", "rarity": "common", "regulationMark": "G", "trainerType": "item", "text": "自分の山札からたねポケモンを1枚選び、ベンチに出す。そして山札を切る。", "effects": [{"op": "searchDeckToBench", "count": 1, "filter": {"kind": "pokemon", "stage": "basic"}}]}, {"id": "kaifuku-spray", "name": "回復スプレー", "kind": "trainer", "set": "はじまり", "number": "013", "rarity": "common", "regulationMark": "G", "trainerType": "item", "text": "自分のポケモン1匹のHPを30回復する。", "effects": [{"op": "heal", "target": "chooseOwn", "amount": 30}]}, {"id": "kotai-whistle", "name": "交代ホイッスル", "kind": "trainer", "set": "はじまり", "number": "014", "rarity": "common", "regulationMark": "G", "trainerType": "item", "text": "自分のバトルポケモンをベンチポケモンと入れ替える。", "effects": [{"op": "switch"}]}, {"id": "kenkyuin-memo", "name": "研究員のメモ", "kind": "trainer", "set": "はじまり", "number": "015", "rarity": "uncommon", "regulationMark": "G", "trainerType": "supporter", "text": "自分の手札をすべてトラッシュし、山札を7枚引く。", "effects": [{"op": "discardHandDraw", "count": 7}]}, {"id": "okaasan-ouen", "name": "おかあさんの応援", "kind": "trainer", "set": "はじまり", "number": "016", "rarity": "uncommon", "regulationMark": "G", "trainerType": "supporter", "text": "自分の手札を山札にもどして切る。その後、山札を5枚引く。", "effects": [{"op": "shuffleHandDraw", "count": 5}]}, {"id": "ganjou-band", "name": "がんじょうバンド", "kind": "trainer", "set": "はじまり", "number": "017", "rarity": "uncommon", "regulationMark": "G", "trainerType": "tool", "text": "この道具をつけているポケモンの最大HPは、30大きくなる。", "effects": [{"op": "hpBonus", "amount": 30}]}]};
+const SAMPLE_DECKS={"honoo": {"id": "honoo", "name": "ほのおデッキ（サンプル）", "cards": [{"id": "hinokoron", "count": 4}, {"id": "homuradon", "count": 3}, {"id": "fuwatori", "count": 4}, {"id": "hokaku-net", "count": 4}, {"id": "kaifuku-spray", "count": 3}, {"id": "kotai-whistle", "count": 2}, {"id": "kenkyuin-memo", "count": 4}, {"id": "okaasan-ouen", "count": 3}, {"id": "ganjou-band", "count": 2}, {"id": "energy-fire", "count": 27}, {"id": "mix-energy", "count": 4}]}, "mizu-kaminari": {"id": "mizu-kaminari", "name": "みず・かみなりデッキ（サンプル）", "cards": [{"id": "shizukun", "count": 4}, {"id": "namigarudo", "count": 3}, {"id": "pirinezu", "count": 4}, {"id": "hokaku-net", "count": 4}, {"id": "kaifuku-spray", "count": 3}, {"id": "kotai-whistle", "count": 2}, {"id": "kenkyuin-memo", "count": 4}, {"id": "okaasan-ouen", "count": 3}, {"id": "ganjou-band", "count": 2}, {"id": "energy-water", "count": 16}, {"id": "energy-lightning", "count": 11}, {"id": "mix-energy", "count": 4}]}};
+const SCHEMAS={"cardpool.schema.json": {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "cardpool.schema.json", "title": "カードプール（使えるカードの一覧）", "type": "object", "required": ["poolVersion", "rulesVersion", "updatedAt", "regulation", "cards"], "properties": {"poolVersion": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "カードを足したら minor、直したら patch を上げる"}, "rulesVersion": {"type": "string", "description": "このプールが前提にしているルールの版（engine/rules.js の RULES.version と合わせる）"}, "updatedAt": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}, "regulation": {"type": "object", "required": ["standardMarks"], "properties": {"standardMarks": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z]$"}, "description": "スタンダードで使えるレギュレーションマーク"}}, "additionalProperties": false}, "cards": {"type": "array", "items": {"$ref": "card.schema.json"}, "minItems": 1}}, "additionalProperties": false}, "card.schema.json": {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "card.schema.json", "title": "カード1枚", "description": "ポケモン・エネルギー・トレーナーズのどれか。kind で見分ける。効果は effects（op ごとの小さな命令）で書き、エンジンが実行する。", "oneOf": [{"$ref": "#/$defs/pokemon"}, {"$ref": "#/$defs/energy"}, {"$ref": "#/$defs/trainer"}], "$defs": {"id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "英小文字・数字・ハイフン。カードプール内で一意。"}, "type": {"enum": ["grass", "fire", "water", "lightning", "psychic", "fighting", "darkness", "metal", "dragon", "colorless"], "description": "草・炎・水・雷・超・闘・悪・鋼・ドラゴン・無色"}, "rarity": {"enum": ["common", "uncommon", "rare", "double-rare", "promo"]}, "regulationMark": {"type": "string", "pattern": "^[A-Z]$", "description": "スタンダードで使えるかの判定に使う記号（例：G）。"}, "status": {"enum": ["asleep", "burned", "confused", "paralyzed", "poisoned"]}, "cardFilter": {"type": "object", "description": "山札から探すときの条件", "properties": {"kind": {"enum": ["pokemon", "energy", "trainer"]}, "stage": {"enum": ["basic", "stage1", "stage2"]}, "type": {"$ref": "#/$defs/type"}, "energyType": {"enum": ["basic", "special"]}}, "additionalProperties": false}, "effect": {"type": "object", "description": "効果1つ。op ごとに使う項目が決まる（README の効果一覧を参照）。", "required": ["op"], "properties": {"op": {"enum": ["draw", "heal", "status", "discardEnergy", "benchDamage", "coinFlipBonus", "damagePerEnergy", "searchDeckToBench", "searchDeckToHand", "switch", "discardHandDraw", "shuffleHandDraw", "hpBonus"]}, "count": {"type": "integer", "minimum": 1, "maximum": 60}, "amount": {"type": "integer", "minimum": 0, "multipleOf": 10}, "target": {"enum": ["self", "opponentActive", "opponentBench", "chooseOwn"]}, "status": {"$ref": "#/$defs/status"}, "coin": {"type": "boolean", "description": "true ならコインを投げて表のときだけ効果がある"}, "energyType": {"$ref": "#/$defs/type"}, "filter": {"$ref": "#/$defs/cardFilter"}}, "additionalProperties": false}, "attack": {"type": "object", "required": ["name", "cost", "damage"], "properties": {"name": {"type": "string", "minLength": 1}, "cost": {"type": "array", "items": {"$ref": "#/$defs/type"}, "maxItems": 5}, "damage": {"type": "integer", "minimum": 0, "multipleOf": 10}, "damageSuffix": {"enum": ["", "+", "×"], "description": "表示用（30+ など）。計算は effects で行う。"}, "text": {"type": "string"}, "effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}}}, "additionalProperties": false}, "ability": {"type": "object", "required": ["name", "text"], "properties": {"name": {"type": "string", "minLength": 1}, "text": {"type": "string"}, "trigger": {"enum": ["passive", "onceEachTurn"]}, "effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}}}, "additionalProperties": false}, "pokemon": {"type": "object", "required": ["id", "name", "kind", "stage", "hp", "types", "retreatCost", "attacks"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"type": "string", "minLength": 1}, "kind": {"const": "pokemon"}, "set": {"type": "string"}, "number": {"type": "string"}, "rarity": {"$ref": "#/$defs/rarity"}, "regulationMark": {"$ref": "#/$defs/regulationMark"}, "image": {"type": "string", "description": "カード画像（URL か data:image/…）。端末で読み込むカード用。"}, "stage": {"enum": ["basic", "stage1", "stage2"]}, "evolvesFrom": {"type": "string", "description": "進化元の name（id ではなく名前で照合する）"}, "hp": {"type": "integer", "minimum": 10, "maximum": 400, "multipleOf": 10}, "types": {"type": "array", "items": {"$ref": "#/$defs/type"}, "minItems": 1, "maxItems": 2}, "weakness": {"type": "object", "required": ["type"], "properties": {"type": {"$ref": "#/$defs/type"}, "multiplier": {"const": 2}}, "additionalProperties": false}, "resistance": {"type": "object", "required": ["type"], "properties": {"type": {"$ref": "#/$defs/type"}, "value": {"const": 30}}, "additionalProperties": false}, "retreatCost": {"type": "integer", "minimum": 0, "maximum": 5}, "ruleBox": {"enum": ["", "ex"], "description": "ex は気絶するとサイドを2枚取られる"}, "prizeValue": {"type": "integer", "minimum": 1, "maximum": 3}, "abilities": {"type": "array", "items": {"$ref": "#/$defs/ability"}, "maxItems": 2}, "attacks": {"type": "array", "items": {"$ref": "#/$defs/attack"}, "maxItems": 4}, "flavor": {"type": "string"}}, "if": {"properties": {"stage": {"enum": ["stage1", "stage2"]}}}, "then": {"required": ["evolvesFrom"]}, "additionalProperties": false}, "energy": {"type": "object", "required": ["id", "name", "kind", "energyType", "provides"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"type": "string", "minLength": 1}, "kind": {"const": "energy"}, "set": {"type": "string"}, "number": {"type": "string"}, "rarity": {"$ref": "#/$defs/rarity"}, "regulationMark": {"$ref": "#/$defs/regulationMark"}, "image": {"type": "string", "description": "カード画像（URL か data:image/…）。端末で読み込むカード用。"}, "energyType": {"enum": ["basic", "special"]}, "provides": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"enum": ["grass", "fire", "water", "lightning", "psychic", "fighting", "darkness", "metal", "colorless", "any"]}, "description": "1枚で出すエネルギー。any はどのタイプにもなる（1個ぶん）。"}, "text": {"type": "string"}}, "additionalProperties": false}, "trainer": {"type": "object", "required": ["id", "name", "kind", "trainerType", "text"], "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"type": "string", "minLength": 1}, "kind": {"const": "trainer"}, "set": {"type": "string"}, "number": {"type": "string"}, "rarity": {"$ref": "#/$defs/rarity"}, "regulationMark": {"$ref": "#/$defs/regulationMark"}, "image": {"type": "string", "description": "カード画像（URL か data:image/…）。端末で読み込むカード用。"}, "trainerType": {"enum": ["item", "supporter", "stadium", "tool"]}, "text": {"type": "string"}, "effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}}}, "additionalProperties": false}}}, "deck.schema.json": {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "deck.schema.json", "title": "デッキ", "description": "形のチェックだけ。60枚ちょうど・同名4枚まで（基本エネルギーは除く）・たねポケモン1枚以上は engine の validateDeck で確かめる。", "type": "object", "required": ["id", "name", "cards"], "properties": {"id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"}, "name": {"type": "string", "minLength": 1}, "cards": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "count"], "properties": {"id": {"type": "string"}, "count": {"type": "integer", "minimum": 1, "maximum": 60}}, "additionalProperties": false}}}, "additionalProperties": false}};
+const TYPES={grass:['草','#5fae4a','#d8efc8'],fire:['炎','#e0563a','#fbd3c4'],water:['水','#3a8bd5','#cfe3f7'],lightning:['雷','#e8c21c','#fbf0b8'],
+  psychic:['超','#9b5fc0','#ead7f5'],fighting:['闘','#b0703a','#efd9c2'],darkness:['悪','#3e4a5a','#cfd4dc'],metal:['鋼','#8a98a8','#e3e8ee'],
+  dragon:['竜','#b8962e','#efe3b8'],colorless:['無','#a8a294','#eeebe3'],any:['★','#888','#eee']};
+const TRAINER_JA={item:'グッズ',supporter:'サポート',stadium:'スタジアム',tool:'ポケモンのどうぐ'};
+const STAGE_JA={basic:'たね',stage1:'1進化',stage2:'2進化'};
+
+// ---------- 保存（設定・読みこんだカード） ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let cfg=Object.assign({mode:'cpu',pool:'sample',deck0:null,deck1:null},store.get('cb:cfg',{}));
+const imported=()=>store.get('cb:import',null); // {pool, decks:[...]}
+function currentPool(){const im=imported();return cfg.pool==='import'&&im?im.pool:SAMPLE_POOL}
+function currentDecks(){
+  const im=imported(),list=[];
+  if(cfg.pool==='import'&&im){(im.decks||[]).forEach(d=>list.push(d))}
+  else Object.values(SAMPLE_DECKS).forEach(d=>list.push(d));
+  return list;
+}
+
+// ---------- 対戦 ----------
+let G=null,db=null,sel=null,lastCurrent=null,passShown=false,busy=false,resultShown=false,gameId=0;
+const $=id=>document.getElementById(id);
+const human=p=>cfg.mode==='2p'||p===0;
+const viewer=()=>cfg.mode==='2p'?G.current:0;
+function chooser(kind,options,ctx){
+  if(kind==='promote'&&human(ctx.player.index))return null; // 人が画面で選ぶ
+  return E.defaultChooser(kind,options,ctx);
+}
+function newGame(){
+  db=new E.CardDB(currentPool());
+  const decks=currentDecks();
+  const d0=decks.find(d=>d.id===cfg.deck0)||decks[0],d1=decks.find(d=>d.id===cfg.deck1)||decks[1]||decks[0];
+  const names=cfg.mode==='cpu'?['あなた','コンピュータ']:['プレイヤー1','プレイヤー2'];
+  G=new E.Game(db,d0,d1,{seed:Date.now()%1e9,names,chooser}).setup();gameId++;busy=false;
+  sel=null;lastCurrent=G.current;passShown=cfg.mode==='2p';resultShown=false;
+  render();if(cfg.mode==='2p')showPass();else kick();
+}
+
+// ---------- カードの見た目 ----------
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function enDot(t){const [k,c]=TYPES[t]||TYPES.colorless;return `<span class="en${t==='any'?' any':''}" style="--ec:${c}">${k}</span>`}
+function cardHTML(d,{big=false,slot=null,sel:isSel=false}={}){
+  const t=d.kind==='pokemon'?d.types[0]:d.kind==='energy'?(d.provides[0]==='any'?'any':d.provides[0]):null;
+  const [k,c,c2]=t?TYPES[t]:['', '#c9b98f','#f3ead2'];
+  const style=`style="--tc:${c};--tc2:${c2}"`;
+  const cls=`card${big?' big':''}${isSel?' sel':''}`;
+  if(d.image)return `<div class="${cls} full" ${style}><img class="full" src="${esc(d.image)}" alt="${esc(d.name)}" draggable="false">${slotBits(slot)}</div>`;
+  if(d.kind==='pokemon'){
+    const hp=slot?`<b>${slot.hpLeft}</b>/${slot.maxHp}`:`HP<b>${d.hp}</b>`;
+    const atk=(d.attacks||[]).map(a=>`<div><span>${a.cost.map(enDot).join('')} ${esc(a.name)}</span><b>${a.damage||''}${a.damageSuffix||''}</b></div>`).join('');
+    return `<div class="${cls}" ${style}><div class="top"><span class="nm">${esc(d.name)}</span><span class="hp">${hp}</span></div>`+
+      `<div class="kind">${STAGE_JA[d.stage]}${d.ruleBox==='ex'?'・ex':''}</div><div class="art"><div class="em">${k}</div></div><div class="atk">${atk}</div>${slotBits(slot)}</div>`;
+  }
+  if(d.kind==='energy')return `<div class="${cls}" ${style}><div class="top"><span class="nm">${esc(d.name)}</span></div><div class="kind">${d.energyType==='basic'?'基本エネルギー':'特殊エネルギー'}</div><div class="art"><div class="em">${k}</div></div>${d.text?`<div class="txt">${esc(d.text)}</div>`:''}</div>`;
+  return `<div class="${cls}" ${style}><div class="top"><span class="nm">${esc(d.name)}</span></div><div class="kind">${TRAINER_JA[d.trainerType]}</div><div class="txt">${esc(d.text)}</div></div>`;
+}
+function slotBits(s){
+  if(!s)return '';
+  let h='';
+  if(s.damage)h+=`<div class="dmg">${s.damage}</div>`;
+  if(s.status.size)h+=`<div class="badges">${[...s.status].map(x=>`<i>${E.STATUS_JA[x]}</i>`).join('')}</div>`;
+  if(s.energy.length)h+=`<div class="ens">${s.energy.map(c=>c.def.provides.map(enDot).join('')).join('')}</div>`;
+  if(s.tool)h+=`<div class="tool">${esc(s.tool.def.name)}</div>`;
+  return h;
+}
+
+// ---------- 描画 ----------
+function legal(){return G.winner===null&&isHumanTurn()?G.legalActions():[]}
+function isHumanTurn(){return G.winner===null&&human(G.current)&&!busy}
+function render(){
+  if(!G)return;
+  const v=viewer(),me=G.players[v],op=G.players[1-v],acts=legal();
+  const targets=new Map(); // 'active' | number → action
+  if(sel!=null)acts.filter(a=>a.hand===sel&&a.target!==undefined).forEach(a=>targets.set(String(a.target),a));
+  $('opp').innerHTML=sideHTML(op,false,null);
+  $('mine').innerHTML=sideHTML(me,true,targets);
+  // 自分の場：タップで操作（光っている場所）か、カードのくわしい説明
+  $('mine').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.slot,a=targets.get(k);
+    if(a){act(a);return}
+    const s=k==='active'?me.active:me.bench[+k];if(s)showDetail(s.def,s);
+  });
+  $('opp').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{const k=el.dataset.slot,s=k==='active'?op.active:op.bench[+k];if(s)showDetail(s.def,s)});
+  // 手札
+  const hand=$('hand');hand.innerHTML='';
+  if(cfg.mode==='2p'&&passShown){hand.innerHTML=me.hand.map(()=>'<div class="card back"></div>').join('')}
+  else me.hand.forEach((c,i)=>{
+    const usable=acts.some(a=>a.hand===i);
+    const w=document.createElement('div');w.innerHTML=cardHTML(c.def,{sel:sel===i});
+    const el=w.firstElementChild;if(!usable)el.classList.add('disabled');
+    el.onclick=()=>{if(sel===i){showDetail(c.def);return}sel=i;render()};
+    hand.appendChild(el);
+  });
+  renderActions(me,acts);
+  // メッセージ
+  let m=G.log[G.log.length-1]||'';
+  if(G.winner===null){
+    if(!isHumanTurn())m=`${G.me.name}の番…　${m}`;
+    else if(sel!=null){const d=me.hand[sel].def;m=targets.size?'光っているポケモンをタップ':`${d.name}を選んでいます`}
+  }
+  $('msg').textContent=m;
+  // 気絶のあとの選択・勝敗
+  if(G.winner!==null){if(!resultShown){resultShown=true;showResult()}}
+  else{const p=G.players.find(p=>p.mustPromote&&human(p.index));if(p)showPromote(p)}
+  if(cfg.mode==='2p'&&passShown&&$('modal').hidden&&G.winner===null)showPass(); // 交代の画面は消えたままにしない
+}
+function sideHTML(p,isMe,targets){
+  const on=G.winner===null&&G.current===p.index;
+  const info=`<div class="info"><span class="who${on?' on':''}">${esc(p.name)}${on?'の番':''}</span><span>サイド <b>${p.prizes.length}</b></span><span>山札 <b>${p.deck.length}</b></span>${isMe?'':`<span>手札 <b>${p.hand.length}</b></span>`}<span>トラッシュ <b>${p.discard.length}</b></span></div>`;
+  const slot=(s,key,act)=>{
+    const t=targets&&targets.has(key)?' target':'';
+    if(!s)return `<div class="slot${act?' act':''} empty${t}" data-slot="${key}"></div>`;
+    return `<div class="slot${t}" data-slot="${key}">${cardHTML(s.def,{big:act,slot:s})}</div>`;
+  };
+  const bench=`<div class="row bench">${Array.from({length:G.rules.benchMax},(_,i)=>slot(p.bench[i],String(i),false)).join('')}</div>`;
+  const active=`<div class="row">${slot(p.active,'active',true)}</div>`;
+  return isMe?active+bench+info:info+bench+active;
+}
+function renderActions(me,acts){
+  const box=$('actions');box.innerHTML='';
+  const add=(label,cls,fn,disabled,title)=>{const b=document.createElement('button');b.type='button';if(cls)b.className=cls;b.innerHTML=label;b.onclick=fn;if(disabled)b.disabled=true;if(title)b.title=title;box.appendChild(b);return b};
+  if(G.winner!==null){add('もういちど','go',newGame);return}
+  if(!isHumanTurn()){const n=document.createElement('div');n.className='note';n.textContent=`${G.me.name}が考えています…`;box.appendChild(n);return}
+  if(sel!=null){
+    const d=me.hand[sel].def,mine=acts.filter(a=>a.hand===sel);
+    const plain=mine.filter(a=>a.target===undefined);
+    for(const a of plain)add(a.type==='playBasic'?'ベンチに出す':'つかう','go',()=>act(a));
+    if(!mine.length){const n=document.createElement('div');n.className='note';n.textContent=whyNot(d,me);box.appendChild(n)}
+    add('くわしく','',()=>showDetail(d));
+    add('やめる','',()=>{sel=null;render()});
+    return;
+  }
+  const a=me.active;
+  if(a)a.def.attacks.forEach((atk,i)=>{
+    const why=G.attackProblem(i);
+    add(`${atk.cost.map(enDot).join('')} ${esc(atk.name)} <b>${atk.damage||''}${atk.damageSuffix||''}</b>`,'atkb',()=>act({type:'attack',index:i}),!!why,why||'');
+  });
+  const canRetreat=acts.some(x=>x.type==='retreat');
+  add('にげる','',()=>chooseRetreat(me),!canRetreat);
+  add('ターン終了','go',()=>act({type:'endTurn'}));
+}
+function whyNot(d,me){
+  if(d.kind==='energy')return me.energyAttached?'エネルギーはこの番もうつけました':'つけられるポケモンがいません';
+  if(d.kind==='pokemon'&&d.stage==='basic')return 'ベンチがいっぱいです';
+  if(d.kind==='pokemon')return me.turnsTaken<=1?'最初の番は進化できません':'進化できるポケモンがいません（出したばかりのポケモンは次の番から）';
+  if(d.trainerType==='supporter')return me.supporterPlayed?'サポートは1ターンに1枚まで':G.turn===1?'先攻の最初の番はサポートを使えません':'今は使えません';
+  return '今は使えません';
+}
+
+// ---------- 操作 ----------
+function act(a){
+  if(!isHumanTurn())return;
+  // トレーナーズで「だれに？」「どれを？」を先に聞く
+  if(a.type==='playTrainer'&&a.target===undefined){
+    const d=G.me.hand[a.hand].def,need=(d.effects||[]).filter(e=>(e.op==='heal'&&e.target==='chooseOwn')||e.op==='switch'||e.op.startsWith('searchDeck'));
+    if(need.length)return askPicks(a,need,[]);
+  }
+  run(()=>G.do(a));
+}
+function run(fn){
+  try{fn()}catch(e){if(e instanceof E.GameError){$('msg').textContent=e.message;return}throw e}
+  sel=null;afterMove();
+}
+function afterMove(){
+  if(cfg.mode==='2p'&&G.winner===null&&G.current!==lastCurrent&&!G.players.some(p=>p.mustPromote)){lastCurrent=G.current;passShown=true;render();showPass();return}
+  lastCurrent=G.current;render();kick();
+}
+// コンピュータの番：1手ずつ見せる
+function kick(){
+  if(cfg.mode!=='cpu'||G.winner!==null||G.current!==1||G.players.some(p=>p.mustPromote&&human(p.index)))return;
+  busy=true;render();const id=gameId; // 新しい試合を始めたら、前の試合のコンピュータは止める
+  setTimeout(function step(){
+    if(id!==gameId||cfg.mode!=='cpu')return;
+    if(G.winner!==null||G.current!==1){busy=false;afterMove();return}
+    try{G.do(E.SimpleAI.chooseAction(G))}catch(e){if(e instanceof E.GameError)G.do({type:'endTurn'});else throw e}
+    render();
+    if(G.winner===null&&G.current===1)setTimeout(step,700);else{busy=false;afterMove()}
+  },700);
+}
+function askPicks(a,need,picks){
+  if(!need.length)return run(()=>G.playTrainer(a.hand,{picks}));
+  const e=need[0],p=G.me;
+  let opts,title;
+  if(e.op==='heal'){opts=p.inPlay.map(s=>({label:s.name,sub:`ダメージ ${s.damage}`}));title='どのポケモンを回復する？'}
+  else if(e.op==='switch'){opts=p.bench.map(s=>({label:s.name,sub:`HP ${s.hpLeft}`}));title='どのポケモンと入れ替える？'}
+  else{const hits=p.deck.filter(c=>E.matches(c.def,e.filter));opts=hits.map(c=>({label:c.def.name,sub:STAGE_JA[c.def.stage]||''}));title='山札から どれを選ぶ？';
+    if(!opts.length){toast('山札に選べるカードがありません');return askPicks(a,need.slice(1),picks)}}
+  modal(title,opts.map((o,i)=>[`${esc(o.label)}<small>${esc(o.sub)}</small>`,()=>{closeModal();askPicks(a,need.slice(1),picks.concat(i))}]),true);
+}
+function chooseRetreat(p){
+  modal(`にげる（エネルギー${p.active.def.retreatCost}個をトラッシュ）`,p.bench.map((s,i)=>[`${esc(s.name)}<small>HP ${s.hpLeft}</small>`,()=>{closeModal();run(()=>G.do({type:'retreat',bench:i}))}]),true);
+}
+function showPromote(p){
+  if(!$('modal').hidden)return;
+  modal(`${esc(p.name)}：次のバトルポケモンを選んでください`,p.bench.map((s,i)=>[`${esc(s.name)}<small>HP ${s.hpLeft}</small>`,()=>{closeModal();G.promote(i,p.index);afterMove()}]),false);
+}
+
+// ---------- 画面いろいろ ----------
+function modal(title,choices,cancel){
+  const sh=$('sheet');sh.innerHTML=`<h2>${title}</h2>`;
+  const box=document.createElement('div');box.className='choices';
+  for(const [label,fn] of choices){const b=document.createElement('button');b.type='button';b.innerHTML=label;b.onclick=fn;box.appendChild(b)}
+  sh.appendChild(box);
+  if(cancel){const b=document.createElement('div');b.className='btns';const x=document.createElement('button');x.type='button';x.className='sub';x.textContent='やめる';x.onclick=closeModal;b.appendChild(x);sh.appendChild(b)}
+  $('modal').hidden=false;
+}
+function closeModal(){$('modal').hidden=true}
+function toast(t){$('msg').textContent=t}
+function showDetail(d,slot){
+  const sh=$('sheet');
+  let tx='';
+  if(d.kind==='pokemon'){
+    tx+=`<div>${STAGE_JA[d.stage]}${d.evolvesFrom?`（${esc(d.evolvesFrom)}から進化）`:''}・HP ${slot?`${slot.hpLeft}/${slot.maxHp}`:d.hp}・${d.types.map(t=>TYPES[t][0]).join('')}タイプ</div>`;
+    (d.attacks||[]).forEach(a=>tx+=`<div class="a"><b>${a.cost.map(enDot).join('')} ${esc(a.name)}　${a.damage||''}${a.damageSuffix||''}</b>${a.text?`<br>${esc(a.text)}`:''}</div>`);
+    tx+=`<div>弱点 ${d.weakness?TYPES[d.weakness.type][0]+'×2':'なし'}／抵抗力 ${d.resistance?TYPES[d.resistance.type][0]+'−30':'なし'}／にげる ${d.retreatCost}</div>`;
+    if(d.ruleBox==='ex')tx+='<div>ex：気絶するとサイドを2枚とられる</div>';
+    if(slot&&slot.status.size)tx+=`<div>状態：${[...slot.status].map(x=>E.STATUS_JA[x]).join('・')}</div>`;
+  }else tx+=`<div>${d.kind==='energy'?(d.energyType==='basic'?'基本エネルギー':'特殊エネルギー'):TRAINER_JA[d.trainerType]}</div>${d.text?`<div class="a">${esc(d.text)}</div>`:''}`;
+  if(d.flavor)tx+=`<div style="color:var(--sub)">${esc(d.flavor)}</div>`;
+  sh.innerHTML=`<div class="detail">${cardHTML(d,{slot})}<div class="tx"><h2>${esc(d.name)}</h2>${tx}</div></div>`;
+  const b=document.createElement('div');b.className='btns';const x=document.createElement('button');x.type='button';x.className='sub';x.textContent='とじる';x.onclick=closeModal;b.appendChild(x);sh.appendChild(b);
+  $('modal').hidden=false;
+}
+function showResult(){
+  const sh=$('sheet'),w=G.winner;
+  const you=cfg.mode==='cpu'?(w===0?'あなたの勝ち！':w===1?'コンピュータの勝ち':'引き分け'):(w<0?'引き分け':`${G.players[w].name}の勝ち！`);
+  sh.innerHTML=`<div class="bigemo">${cfg.mode==='cpu'&&w===1?'🤖':'🏆'}</div><h2 style="text-align:center">${you}</h2><p style="text-align:center">${esc(G.winReason)}</p>`;
+  const b=document.createElement('div');b.className='btns';
+  const x=document.createElement('button');x.type='button';x.textContent='もういちど';x.onclick=()=>{closeModal();newGame()};
+  const y=document.createElement('button');y.type='button';y.className='sub';y.textContent='デッキを選びなおす';y.onclick=()=>{closeModal();showSetup()};
+  const z=document.createElement('button');z.type='button';z.className='sub';z.textContent='盤面を見る';z.onclick=closeModal;
+  b.append(x,y,z);sh.appendChild(b);$('modal').hidden=false;
+}
+function showPass(){
+  const sh=$('sheet');sh.innerHTML=`<h2 style="text-align:center">${esc(G.me.name)}の番です</h2><p style="text-align:center">相手に手札が見えないように、交代してから押してください。</p>`;
+  const b=document.createElement('div');b.className='btns';const x=document.createElement('button');x.type='button';x.textContent='はじめる';
+  x.onclick=()=>{closeModal();passShown=false;render()};b.appendChild(x);sh.appendChild(b);$('modal').hidden=false;
+}
+function showLog(){
+  const sh=$('sheet');sh.innerHTML=`<h2>ログ</h2><div class="log">${G?G.log.slice().reverse().map(esc).join('<br>'):''}</div>`;
+  const b=document.createElement('div');b.className='btns';const x=document.createElement('button');x.type='button';x.className='sub';x.textContent='とじる';x.onclick=closeModal;b.appendChild(x);sh.appendChild(b);$('modal').hidden=false;
+}
+function seg(title,list,cur,fn){
+  const w=document.createElement('div');w.innerHTML=`<h3>${title}</h3>`;const box=document.createElement('div');box.className='choices';
+  for(const [v,l] of list){const b=document.createElement('button');b.type='button';b.innerHTML=l;b.setAttribute('aria-pressed',String(v===cur));b.onclick=()=>fn(v);box.appendChild(b)}
+  w.appendChild(box);return w;
+}
+function showSetup(){
+  const sh=$('sheet');sh.innerHTML='<h2>カードバトル</h2>';
+  const save=()=>{store.set('cb:cfg',cfg);showSetup()};
+  sh.appendChild(seg('あいて',[['cpu','コンピュータ'],['2p','ふたりで<small>交代で</small>']],cfg.mode,v=>{cfg.mode=v;save()}));
+  if(imported())sh.appendChild(seg('カード',[['sample','サンプル'],['import','読みこんだカード']],cfg.pool,v=>{cfg.pool=v;cfg.deck0=cfg.deck1=null;save()}));
+  const decks=currentDecks();
+  if(!decks.length){const p=document.createElement('p');p.className='err';p.textContent='使えるデッキがありません。「カードを読みこむ」からデッキも読みこんでください。';sh.appendChild(p);return}
+  const opts=decks.map(d=>[d.id,esc(d.name)]);
+  sh.appendChild(seg(cfg.mode==='cpu'?'あなたのデッキ':'プレイヤー1のデッキ',opts,cfg.deck0||decks[0].id,v=>{cfg.deck0=v;save()}));
+  sh.appendChild(seg(cfg.mode==='cpu'?'コンピュータのデッキ':'プレイヤー2のデッキ',opts,cfg.deck1||(decks[1]||decks[0]).id,v=>{cfg.deck1=v;save()}));
+  const b=document.createElement('div');b.className='btns';const x=document.createElement('button');x.type='button';x.textContent='はじめる';
+  x.onclick=()=>{try{closeModal();newGame()}catch(e){if(e instanceof E.GameError){showSetup();const p=document.createElement('p');p.className='err';p.textContent=e.message;$('sheet').appendChild(p)}else throw e}};
+  b.appendChild(x);sh.appendChild(b);$('modal').hidden=false;
+}
+// ---------- カードを読みこむ（この端末の中だけに保存） ----------
+function showImport(){
+  const sh=$('sheet'),im=imported();
+  sh.innerHTML=`<h2>カードを読みこむ</h2><p class="import-note">カードプールとデッキを JSON ファイルで読みこめます。読みこんだものは<b>このiPadのブラウザの中だけ</b>に保存され、サイトには載りません。形は同じフォルダの schema（card・cardpool・deck）のとおりで、1つのファイルに {"poolVersion":…, "rulesVersion":…, "updatedAt":…, "regulation":…, "cards":[…], "decks":[…]} のようにまとめても、デッキだけのファイルを追加で読みこんでもかまいません。カードの "image" に画像のURLを書くと、その画像で表示します。</p>`+
+    (im?`<p>読みこみ済み：カード ${im.pool.cards.length}枚（版 ${esc(im.pool.poolVersion)}）・デッキ ${(im.decks||[]).length}個</p>`:'<p>まだ読みこんでいません。</p>');
+  const lab=document.createElement('label');lab.className='btns';
+  lab.innerHTML='<input type="file" accept=".json,application/json" multiple hidden id="imp"><span style="border-radius:12px;padding:12px 18px;font-weight:900;font-size:16px;background:var(--go);color:#fff;cursor:pointer">ファイルを選ぶ</span>';
+  sh.appendChild(lab);
+  const out=document.createElement('div');out.className='err';sh.appendChild(out);
+  lab.querySelector('input').onchange=async e=>{
+    const files=[...e.target.files];let cur=imported()||{pool:null,decks:[]};const msgs=[];
+    for(const f of files){
+      let data;try{data=JSON.parse(await f.text())}catch(err){msgs.push(`${f.name}：JSON として読めません`);continue}
+      if(data.poolVersion){
+        const {decks,...pool}=data;
+        const errs=SchemaCheck.validate(pool,'cardpool.schema.json',SCHEMAS);
+        if(errs.length){msgs.push(`${f.name}：カードプールの形が違います\n`+errs.slice(0,8).join('\n'));continue}
+        const sem=E.validatePool(new E.CardDB(pool));if(sem.length){msgs.push(`${f.name}：\n`+sem.slice(0,8).join('\n'));continue}
+        cur={pool,decks:[]};if(Array.isArray(decks))decks.forEach(d=>addDeck(cur,d,f.name,msgs));
+      }else if(data.id&&Array.isArray(data.cards)){addDeck(cur,data,f.name,msgs)}
+      else if(Array.isArray(data))data.forEach(d=>addDeck(cur,d,f.name,msgs));
+      else msgs.push(`${f.name}：カードプールでもデッキでもありません`);
+    }
+    if(cur.pool){if(!store.set('cb:import',cur))msgs.push('保存できませんでした（容量がいっぱいかもしれません。画像は data: ではなくURLにすると小さくなります）');else{cfg.pool='import';store.set('cb:cfg',cfg)}}
+    else msgs.push('先にカードプールのファイルを読みこんでください');
+    showImport();$('sheet').querySelector('.err').textContent=msgs.join('\n\n')||'読みこみました。「はじめから」で使えます。';
+  };
+  const b=document.createElement('div');b.className='btns';
+  if(im){const d=document.createElement('button');d.type='button';d.className='warn';d.textContent='読みこんだカードを消す';d.onclick=()=>{store.del('cb:import');cfg.pool='sample';store.set('cb:cfg',cfg);showImport()};b.appendChild(d)}
+  const x=document.createElement('button');x.type='button';x.className='sub';x.textContent='とじる';x.onclick=closeModal;b.appendChild(x);sh.appendChild(b);
+  $('modal').hidden=false;
+}
+function addDeck(cur,d,fname,msgs){
+  if(!cur.pool){msgs.push(`${fname}：デッキの前にカードプールが必要です`);return}
+  const s=SchemaCheck.validate(d,'deck.schema.json',SCHEMAS),r=E.validateDeck(new E.CardDB(cur.pool),d);
+  if(s.length||r.length){msgs.push(`${fname}（${d.name||d.id}）：`+[...s,...r].slice(0,6).join(' / '));return}
+  cur.decks=(cur.decks||[]).filter(x=>x.id!==d.id).concat(d);
+}
+
+$('logBtn').onclick=showLog;
+$('newBtn').onclick=showSetup;
+$('setBtn').onclick=showImport;
+$('modal').onclick=e=>{if(e.target.id==='modal'&&!G?.players.some(p=>p.mustPromote&&human(p.index))&&!passShown)closeModal()};
+window.__cards=()=>G; // 読み取りのみ（テスト用）
+showSetup();
+})();
+</script>
+
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>

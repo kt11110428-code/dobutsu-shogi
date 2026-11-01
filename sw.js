@@ -1,5 +1,5 @@
-const CACHE='banasobi-3f90baec38';
-const CORE=["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "shogi/", "shogi/index.html", "reversi/", "reversi/index.html", "reversi-icon.png", "nazo/", "nazo/index.html", "nazo-icon.png", "memory/", "memory/index.html", "memory-icon.png", "maze/", "maze/index.html", "maze-icon.png", "spot/", "spot/index.html", "spot-icon.png"];
+const CACHE='banasobi-2eb21677f9';
+const CORE=["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "shogi/", "shogi/index.html", "reversi/", "reversi/index.html", "reversi-icon.png", "nazo/", "nazo/index.html", "nazo-icon.png", "memory/", "memory/index.html", "memory-icon.png", "maze/", "maze/index.html", "maze-icon.png", "spot/", "spot/index.html", "spot-icon.png", "cards/", "cards/index.html", "cards-icon.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
